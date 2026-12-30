@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+const nodes=new Map();const ctx={document:{getElementById(id){if(!nodes.has(id))nodes.set(id,{});return nodes.get(id);}},console};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync("web/app.js","utf8"),ctx);
+const valid="1\n00:00:00,000 --> 00:00:01,000\nவணக்கம் <b>\n";
+ctx.sample=valid;assert.equal(vm.runInContext("validate(sample,2).count",ctx),1);
+assert.match(vm.runInContext("validate(sample,2).vtt",ctx),/&lt;b&gt;/);
+assert.throws(()=>vm.runInContext("validate(sample,0.4)",ctx),/outside/);
+ctx.sample+="\n2\n00:00:00,500 --> 00:00:01,500\nOverlap";
+assert.throws(()=>vm.runInContext("validate(sample,2)",ctx),/overlapping/);
+console.log("Media caption workspace checks: passed (mock DOM, no playback).");
