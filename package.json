@@ -1,0 +1,8 @@
+{
+  "name": "6dainas-ai-media-studio-tests",
+  "private": true,
+  "description": "Browser test tooling only; the studio itself has no npm dependencies.",
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

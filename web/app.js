@@ -19,10 +19,12 @@ function validate(text,duration){
     return timing+"\n"+lines.slice(2).join("\n").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
   });return {text:normalized+"\n",vtt:"WEBVTT\n\n"+cues.join("\n\n")+"\n",count:cues.length};
 }
+// Browsers skip "change" when the same file is chosen again, so forget the old choice first.
+for(const k of ["videoFile","srtFile"])$(k).onclick=()=>{$(k).value="";};
 $("videoFile").onchange=()=>{invalidate();if(videoUrl)URL.revokeObjectURL(videoUrl);const f=$("videoFile").files[0];videoUrl=f?URL.createObjectURL(f):null;if(videoUrl)$("video").src=videoUrl;else {$("video").removeAttribute("src");$("video").load();}status("Load video metadata before checking captions.");};
 $("video").onloadedmetadata=()=>{invalidate();status("Video loaded. Duration "+$("video").duration.toFixed(2)+" seconds.");};
 $("video").onerror=()=>{invalidate();status("Cannot play selected file in this browser.");};
-$("srtFile").onchange=async()=>{const ticket=++epoch;const f=$("srtFile").files[0];if(!f)return;if(f.size>1024*1024){status("SRT must be below 1 MiB.");return;}try{const text=await f.text();if(ticket!==epoch)return;$("captions").value=text;invalidate();status("Draft loaded; review and check timing.");}catch(e){if(ticket===epoch)status("Cannot read SRT: "+e.message);}};
+$("srtFile").onchange=async()=>{const ticket=++epoch;const f=$("srtFile").files[0];if(!f)return;invalidate();if(f.size>1024*1024){status("SRT must be below 1 MiB.");return;}try{const text=new TextDecoder("utf-8",{fatal:true}).decode(await f.arrayBuffer());if(ticket!==epoch)return;$("captions").value=text;invalidate();status("Draft loaded; review and check timing.");}catch(e){if(ticket===epoch)status(e instanceof TypeError?"SRT is not valid UTF-8. Save it as UTF-8 and open it again.":"Cannot read SRT: "+e.message);}};
 $("captions").oninput=()=>{epoch++;invalidate();status("Caption changes require a new check.");};
 $("validate").onclick=()=>{invalidate();try{const r=validate($("captions").value,$("video").duration);trackUrl=URL.createObjectURL(new Blob([r.vtt],{type:"text/vtt"}));track=document.createElement("track");track.kind="subtitles";track.label="Draft captions";track.src=trackUrl;track.default=true;$("video").append(track);track.track.mode="showing";validatedText=r.text;validatedDuration=$("video").duration;status(r.count+" cues passed technical timing checks. Watch the video and confirm editorial review.");}catch(e){status(e.message);}};
 $("review").onchange=()=>{$("save").disabled=!$("review").checked||!validatedText;};
